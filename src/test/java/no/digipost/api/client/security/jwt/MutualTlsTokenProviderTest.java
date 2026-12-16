@@ -17,6 +17,7 @@ package no.digipost.api.client.security.jwt;
 
 import no.digipost.api.client.BrokerId;
 import no.digipost.api.client.errorhandling.DigipostClientException;
+import no.digipost.api.client.internal.http.request.interceptor.UserAgent;
 import no.digipost.http.client.HttpClientConnectionSettings;
 import no.digipost.http.client.HttpClientSettings;
 import no.digipost.time.ControllableClock;
@@ -77,6 +78,27 @@ public class MutualTlsTokenProviderTest {
         if (tokenEndpoint != null) {
             tokenEndpoint.close();
         }
+    }
+
+    @Test
+    void token_foresporsel_identifiserer_seg_med_digipost_user_agent() throws Exception {
+        tokenEndpoint.respondWith(200, "{\"access_token\":\"the-token\",\"expires_in\":300}");
+
+        tokenProvider().getToken();
+
+        assertThat(tokenEndpoint.lastReceivedUserAgent(), is(UserAgent.DIGIPOST_USER_AGENT));
+    }
+
+    @Test
+    void token_foresporsel_bruker_oppgitt_user_agent() throws Exception {
+        tokenEndpoint.respondWith(200, "{\"access_token\":\"the-token\",\"expires_in\":300}");
+        String userAgent = UserAgent.forApplication("my-app");
+
+        MutualTlsTokenProvider provider = new MutualTlsTokenProvider(configBuilder().build(), BROKER_ID, RESOURCE_SERVER_URI, clock, userAgent, tokenEndpoint.trustManagers());
+        tokenProviders.add(provider);
+        provider.getToken();
+
+        assertThat(tokenEndpoint.lastReceivedUserAgent(), is(userAgent));
     }
 
     @Test
@@ -239,7 +261,7 @@ public class MutualTlsTokenProviderTest {
     }
 
     private MutualTlsTokenProvider tokenProvider(JwtAuthConfig config) throws Exception {
-        MutualTlsTokenProvider tokenProvider = new MutualTlsTokenProvider(config, BROKER_ID, RESOURCE_SERVER_URI, clock, tokenEndpoint.trustManagers());
+        MutualTlsTokenProvider tokenProvider = new MutualTlsTokenProvider(config, BROKER_ID, RESOURCE_SERVER_URI, clock, UserAgent.DIGIPOST_USER_AGENT, tokenEndpoint.trustManagers());
         tokenProviders.add(tokenProvider);
         return tokenProvider;
     }

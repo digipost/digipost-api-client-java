@@ -66,6 +66,8 @@ final class TokenEndpointStub implements Closeable {
     private final List<List<NameValuePair>> receivedForms = new ArrayList<>();
     private final AtomicReference<Certificate[]> certificatesPresentedByClient = new AtomicReference<>();
 
+    private final List<String> receivedUserAgents = new ArrayList<>();
+
     private volatile int responseStatus = 200;
     private volatile String responseBody = "{}";
     private volatile Duration responseDelay = Duration.ZERO;
@@ -95,6 +97,7 @@ final class TokenEndpointStub implements Closeable {
             }
             String form = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             synchronized (receivedForms) {
+                receivedUserAgents.add(exchange.getRequestHeaders().getFirst("User-Agent"));
                 receivedForms.add(WWWFormCodec.parse(form, StandardCharsets.UTF_8));
             }
 
@@ -145,6 +148,12 @@ final class TokenEndpointStub implements Closeable {
     List<NameValuePair> lastReceivedForm() {
         synchronized (receivedForms) {
             return receivedForms.get(receivedForms.size() - 1);
+        }
+    }
+
+    String lastReceivedUserAgent() {
+        synchronized (receivedForms) {
+            return receivedUserAgents.get(receivedUserAgents.size() - 1);
         }
     }
 
