@@ -26,6 +26,7 @@ import org.apache.hc.client5.http.entity.UrlEncodedFormEntity;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.ssl.ClientTlsStrategyBuilder;
 import org.apache.hc.core5.http.HttpEntity;
+import org.apache.hc.core5.http.HttpHeaders;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.apache.hc.core5.http.message.BasicNameValuePair;
 import org.slf4j.Logger;
@@ -48,6 +49,7 @@ import java.util.Objects;
 
 import static java.util.Objects.requireNonNull;
 import static no.digipost.api.client.errorhandling.ErrorCode.FAILED_TO_OBTAIN_ACCESS_TOKEN;
+import static no.digipost.api.client.internal.http.request.interceptor.UserAgent.DIGIPOST_USER_AGENT;
 
 public class MutualTlsTokenProvider implements AutoCloseable {
 
@@ -61,6 +63,7 @@ public class MutualTlsTokenProvider implements AutoCloseable {
 
     private final JwtAuthConfig config;
     private final Clock clock;
+    private final String userAgent;
     private final CloseableHttpClient tokenClient;
 
     private final List<BasicNameValuePair> oAuthTokenEndpointParams;
@@ -70,11 +73,16 @@ public class MutualTlsTokenProvider implements AutoCloseable {
     private final Object refreshLock = new Object();
 
     public MutualTlsTokenProvider(JwtAuthConfig config, BrokerId brokerId, URI resourceServerUri, Clock clock) {
-        this(config, brokerId, resourceServerUri, clock, null);
+        this(config, brokerId, resourceServerUri, clock, DIGIPOST_USER_AGENT);
     }
 
-    MutualTlsTokenProvider(JwtAuthConfig config, BrokerId brokerId, URI resourceServerUri, Clock clock, TrustManager[] trustManagers) {
+    public MutualTlsTokenProvider(JwtAuthConfig config, BrokerId brokerId, URI resourceServerUri, Clock clock, String userAgent) {
+        this(config, brokerId, resourceServerUri, clock, userAgent, null);
+    }
+
+    MutualTlsTokenProvider(JwtAuthConfig config, BrokerId brokerId, URI resourceServerUri, Clock clock, String userAgent, TrustManager[] trustManagers) {
         this.config = config;
+        this.userAgent = requireNonNull(userAgent, "userAgent cannot be null");
         this.clock = clock;
         this.tokenClient = buildTokenClient(config, buildSslContext(config, trustManagers));
         this.oAuthTokenEndpointParams = createOAuth2TokenEndpointParams(config, brokerId, resourceServerUri);
@@ -122,6 +130,7 @@ public class MutualTlsTokenProvider implements AutoCloseable {
 
     private String fetchAndCacheToken() {
         HttpPost request = new HttpPost(config.tokenEndpointUri);
+        request.setHeader(HttpHeaders.USER_AGENT, userAgent);
         request.setEntity(new UrlEncodedFormEntity(oAuthTokenEndpointParams, StandardCharsets.UTF_8));
 
         try {

@@ -20,12 +20,21 @@ import org.apache.hc.core5.http.HttpRequest;
 import org.apache.hc.core5.http.HttpRequestInterceptor;
 import org.apache.hc.core5.http.protocol.HttpContext;
 
-import static no.digipost.api.client.internal.http.request.interceptor.UserAgent.DIGIPOST_USER_AGENT;
 import static org.apache.hc.core5.http.HttpHeaders.USER_AGENT;
 
 public class RequestUserAgentInterceptor implements HttpRequestInterceptor {
+    private final String userAgent;
+
+    public RequestUserAgentInterceptor() {
+        this(UserAgent.DIGIPOST_USER_AGENT);
+    }
+
+    public RequestUserAgentInterceptor(String userAgent) {
+        this.userAgent = userAgent;
+    }
+
     @Override
     public void process(HttpRequest httpRequest, EntityDetails entityDetails, HttpContext httpContext) {
-        httpRequest.setHeader(USER_AGENT, DIGIPOST_USER_AGENT);
+        httpRequest.setHeader(USER_AGENT, userAgent);
     }
 }

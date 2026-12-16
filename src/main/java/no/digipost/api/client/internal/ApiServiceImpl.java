@@ -145,7 +145,7 @@ public class ApiServiceImpl implements AutoCloseable, MessageDeliveryApi, InboxA
 
     public static ApiServiceImpl create(DigipostClientConfig config, HttpClientBuilder httpClientBuilder, BrokerId brokerId, JwtAuthConfig jwtAuthConfig) {
         requireNonNull(jwtAuthConfig, "jwtAuthConfig cannot be null");
-        return withMutualTlsTokenProvider(config, httpClientBuilder, brokerId, new MutualTlsTokenProvider(jwtAuthConfig, brokerId, config.digipostApiUri, config.clock));
+        return withMutualTlsTokenProvider(config, httpClientBuilder, brokerId, new MutualTlsTokenProvider(jwtAuthConfig, brokerId, config.digipostApiUri, config.clock, config.userAgent));
     }
 
     static ApiServiceImpl withMutualTlsTokenProvider(DigipostClientConfig config, HttpClientBuilder httpClientBuilder, BrokerId brokerId, MutualTlsTokenProvider tokenProvider) {
@@ -165,7 +165,7 @@ public class ApiServiceImpl implements AutoCloseable, MessageDeliveryApi, InboxA
         Clock clock = config.clock;
         CloseableHttpClient httpClient = httpClientBuilder
                 .addRequestInterceptorLast(new RequestDateInterceptor(config.eventLogger, clock))
-                .addRequestInterceptorLast(new RequestUserAgentInterceptor())
+                .addRequestInterceptorLast(new RequestUserAgentInterceptor(config.userAgent))
                 .addRequestInterceptorLast(new RequestPathInterceptor())
                 .addRequestInterceptorLast(new RequestBearerTokenInterceptor(tokenProvider::getToken))
                 .addRequestInterceptorLast(new RequestContentHashInterceptor(config.eventLogger, Digester.sha256, Headers.X_Content_SHA256))
